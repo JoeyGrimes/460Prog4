@@ -1,17 +1,39 @@
-DROP TABLE Driver CASCADE;
-DROP TABLE Vehicle CASCADE;
-DROP TABLE Billing CASCADE;
-DROP TABLE Station CASCADE;
-DROP TABLE ChargingSession CASCADE;
-DROP TABLE Charger CASCADE;
-DROP TABLE Reservation CASCADE;
-DROP TABLE MaintenanceTicket CASCADE;
-DROP TABLE Technician CASCADE;
-DROP TABLE Plan CASCADE;
+DROP TABLE Driver CASCADE CONSTRAINTS;
+DROP TABLE Vehicle CASCADE CONSTRAINTS;
+DROP TABLE Billing CASCADE CONSTRAINTS;
+DROP TABLE Station CASCADE CONSTRAINTS;
+DROP TABLE ChargingSession CASCADE CONSTRAINTS;
+DROP TABLE Charger CASCADE CONSTRAINTS;
+DROP TABLE Reservation CASCADE CONSTRAINTS;
+DROP TABLE MaintenanceTicket CASCADE CONSTRAINTS;
+DROP TABLE Technician CASCADE CONSTRAINTS;
+DROP TABLE Plan CASCADE CONSTRAINTS;
+
+DROP SEQUENCE plan_seq;
+DROP SEQUENCE driver_seq;
+DROP SEQUENCE vehicle_seq;
+DROP SEQUENCE station_seq;
+DROP SEQUENCE technician_seq;
+DROP SEQUENCE charger_seq;
+DROP SEQUENCE ticket_seq;
+DROP SEQUENCE reservation_seq;
+DROP SEQUENCE session_seq;
+DROP SEQUENCE billing_seq;
+
+CREATE SEQUENCE plan_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE driver_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE vehicle_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE station_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE technician_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE charger_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE ticket_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE reservation_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE session_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE billing_seq START WITH 1 INCREMENT BY 1;
 
 create table Plan(
-PlanID INT GENERATED ALWAYS AS IDENTITY,
-PlanName varchar2(100),
+PlanID INT,
+PlanName varchar2(100) NOT NULL,
 ReservationHourLimit INT NOT NULL,
 ppKwLevel2 DOUBLE PRECISION NOT NULL,
 ppKwDCFast DOUBLE PRECISION NOT NULL,
@@ -20,7 +42,7 @@ PRIMARY KEY (PlanID));
 
 
 create table Driver (
-DriverID INT GENERATED ALWAYS AS IDENTITY,
+DriverID INT,
 Name varchar2(100) NOT NULL,
 Email varchar2(100) NOT NULL UNIQUE,
 PhoneNumber varchar2(100) NOT NULL,
@@ -30,7 +52,7 @@ FOREIGN KEY (PlanID) REFERENCES Plan(PlanID)
 );
 
 create table Vehicle (
-VehicleID INT GENERATED ALWAYS AS IDENTITY,
+VehicleID INT,
 Make varchar2(100) NOT NULL,
 Model varchar2(100) NOT NULL,
 Year INT NOT NULL,
@@ -41,21 +63,21 @@ FOREIGN KEY (DriverID) REFERENCES Driver);
 
 
 create table Station (
- StationID INT GENERATED ALWAYS AS IDENTITY,
+ StationID INT,
  Name varchar2(100) NOT NULL,
  StreetAddress varchar2(100) NOT NULL,
  City varchar2(100) NOT NULL,
  PRIMARY KEY (StationID));
 
 create table Technician( 
-TechnicianID INT GENERATED ALWAYS AS IDENTITY, 
+TechnicianID INT, 
 Name varchar2(100) NOT NULL, 
 City varchar2(100) NOT NULL, 
 PhoneNumber varchar2(100) NOT NULL, 
 PRIMARY KEY (TechnicianID));
 
 create table Charger(
-ChargerID INT GENERATED ALWAYS AS IDENTITY, 
+ChargerID INT, 
 ConnectorType varchar2(100)  NOT NULL,
 ModelName varchar2(100) NOT NULL,
 ChargingLevel varchar2(100) NOT NULL, 
@@ -67,12 +89,12 @@ FOREIGN KEY(StationID) REFERENCES Station(StationID)
 );
 
 create table MaintenanceTicket(
-TicketID INT GENERATED ALWAYS AS IDENTITY, 
+TicketID INT, 
 TechnicianID INT NOT NULL, 
 OpenTime DATE NOT NULL, 
 ChargerID INT NOT NULL, 
 ResolutionTime DATE, 
-RepairNotes varchar(255), 
+RepairNotes varchar2(255), 
 IssueCategory varchar2(100) NOT NULL, 
 PRIMARY KEY(TicketID), 
 FOREIGN KEY(TechnicianID) REFERENCES Technician(TechnicianID), 
@@ -81,11 +103,11 @@ CONSTRAINT maint_end_time_after CHECK(ResolutionTime IS NULL OR ResolutionTime >
 ); 
 
 CREATE TABLE Reservation (
-ReservationID  INT GENERATED ALWAYS AS IDENTITY,
+ReservationID  INT,
 ChargerID  INT NOT NULL,
 VehicleID  INT NOT NULL,
 StartTime DATE NOT NULL,
-EndTime  DATE NOT NULL,
+EndTime  DATE,
 PRIMARY KEY(ReservationID),
 FOREIGN KEY(ChargerID) REFERENCES Charger(ChargerID),
 FOREIGN KEY(VehicleID) REFERENCES Vehicle(VehicleID),
@@ -95,7 +117,7 @@ CONSTRAINT res_same_day CHECK (TRUNC(StartTime) = TRUNC(EndTime))
 );
 
 create table ChargingSession(
-ChargingSessionID INT GENERATED ALWAYS AS IDENTITY, 
+ChargingSessionID INT, 
 ChargerID INT NOT NULL, 
 VehicleID INT NOT NULL,
 ReservationID INT UNIQUE, 
@@ -114,14 +136,14 @@ CONSTRAINT charger_start_time_unique UNIQUE(ChargerID, StartTime)
 
 
 create table Billing (
-BillingID INT GENERATED ALWAYS AS IDENTITY,
+BillingID INT,
 Amount DOUBLE PRECISION NOT NULL,
 IssueDate DATE NOT NULL,
 PaymentDate DATE,
 ChargingSessionID INT NOT NULL,
 PRIMARY KEY(BillingID),
 FOREIGN KEY (ChargingSessionID) REFERENCES ChargingSession(ChargingSessionID), 
-CONSTRAINT billing_chargingsessionid_unique UNIQUE(ChargingSessionID)
+CONSTRAINT billing_session_unique UNIQUE(ChargingSessionID)
 );
 
 
