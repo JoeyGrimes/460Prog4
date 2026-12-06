@@ -30,16 +30,16 @@ END;
 
 create or replace trigger prevent_session_overlap AFTER INSERT OR UPDATE ON ChargingSession
 DECLARE
-	overlaps INT;
+	overlap_count INT;
 BEGIN
-	SELECT COUNT(*) INTO overlaps
+	SELECT COUNT(*) INTO overlap_count
 	FROM ChargingSession s1, ChargingSession s2
 	WHERE s1.ChargingSessionID <> s2.ChargingSessionID
 	AND (s1.vehicleID = s2.vehicleID OR s1.chargerID = s2.chargerID)
 AND (s1.EndTime is NULL OR s2.StartTime < s1.EndTime)
 AND (s2.EndTime IS NULL OR s1.StartTime < s2.EndTime);
 
-IF overlaps > 0 THEN
+IF overlap_count > 0 THEN
 	RAISE_APPLICATION_ERROR(-20000, 'Charging sessions cannot overlap');
 END IF;
 
@@ -87,16 +87,16 @@ create or replace trigger session_res_overlap
 before insert on ChargingSession
 FOR EACH ROW
 DECLARE
-	overlaps INT;
+	overlap_count INT;
 BEGIN
-	SELECT COUNT(*) INTO overlaps
+	SELECT COUNT(*) INTO overlap_count
 	FROM Reservation r
 	WHERE r.ChargerID = :NEW.ChargerID
 	AND r.VehicleID != :NEW.VehicleID
 	AND r.StartTime <= SYSDATE
 	AND r.EndTime > SYSDATE;
 
-	If overlaps > 0 THEN
+	If overlap_count > 0 THEN
 		RAISE_APPLICATION_ERROR(-20000, 'Charger is already reserved for another vehicle');
 	
 	END IF;
@@ -107,11 +107,11 @@ END;
 
 create or replace trigger prevent_reservation_overlap after insert or update on Reservation
 DECLARE
-	overlaps INT;
+	overlap_count INT;
 BEGIN
-	SELECT COUNT(*) INTO overlaps FROM Reservation r1, Reservation r2 WHERE r1.ReservationID <> r2.ReservationID AND r1.chargerID = r2.chargerID AND r1.StartTime < r2.endTime AND r2.StartTime < r1.EndTime;
+	SELECT COUNT(*) INTO overlap_count FROM Reservation r1, Reservation r2 WHERE r1.ReservationID <> r2.ReservationID AND r1.chargerID = r2.chargerID AND r1.StartTime < r2.endTime AND r2.StartTime < r1.EndTime;
 
-IF overlaps > 0 THEN RAISE_APPLICATION_ERROR(-20000, 'Reservations cannot overlap for the same charger');
+IF overlap_count > 0 THEN RAISE_APPLICATION_ERROR(-20000, 'Reservations cannot overlap for the same charger');
 END IF;
 END;
 /
