@@ -17,12 +17,11 @@ FROM (
 	JOIN Vehicle v ON r.VehicleID = v.VehicleID
 	JOIN Driver d ON v.DriverID = d.DriverID
 	JOIN Plan p ON d.PlanID = p.PlanID
-	WHERE TRUNC(r.StartTime) - TRUNC(r.StartTime, 'IW') < 6
 	GROUP BY d.DriverID, TRUNC(r.startTime, 'IW'), p.ReservationHourLimit
 	HAVING SUM((r.EndTime - r.StartTime) * 24) > p.ReservationHourLimit
 );
 IF overlimit > 0 THEN
-	RAISE_APPLICATION_ERROR(-20000, 'Driver has reached max reservation hours allowed');
+	RAISE_APPLICATION_ERROR(-20001, 'Driver has reached max reservation hours allowed');
 END IF;
 END;
 /
@@ -40,7 +39,7 @@ AND (s1.EndTime is NULL OR s2.StartTime < s1.EndTime)
 AND (s2.EndTime IS NULL OR s1.StartTime < s2.EndTime);
 
 IF overlap_count > 0 THEN
-	RAISE_APPLICATION_ERROR(-20000, 'Charging sessions cannot overlap');
+	RAISE_APPLICATION_ERROR(-20002, 'Charging sessions cannot overlap');
 END IF;
 
 END;
@@ -59,7 +58,7 @@ FROM MaintenanceTicket
 WHERE ChargerID = :NEW.ChargerID AND ResolutionTime IS NULL;
 
 If underMaintenance > 0 THEN
-		RAISE_APPLICATION_ERROR(-20000, 'Charger is currently under maintenance');
+		RAISE_APPLICATION_ERROR(-20003, 'Charger is currently under maintenance');
 	END IF;
 END;
 /
@@ -75,7 +74,7 @@ SELECT COUNT(*) INTO type_mismatches
 FROM ChargingSession join Vehicle on ChargingSession.VehicleID = Vehicle.VehicleID join Charger on ChargingSession.ChargerID = Charger.ChargerID Where Vehicle.ConnectorType <> Charger.ConnectorType;
 
 IF type_mismatches > 0 THEN
-	RAISE_APPLICATION_ERROR(-20000, 'Connector types between charger and vehicle must match');
+	RAISE_APPLICATION_ERROR(-20004, 'Connector types between charger and vehicle must match');
 
 END IF;
 END;
@@ -93,11 +92,11 @@ BEGIN
 	FROM Reservation r
 	WHERE r.ChargerID = :NEW.ChargerID
 	AND r.VehicleID != :NEW.VehicleID
-	AND r.StartTime <= SYSDATE
-	AND r.EndTime > SYSDATE;
+	AND r.StartTime <= :NEW.StartTime
+	AND r.EndTime   >  :NEW.StartTime;
 
 	If overlap_count > 0 THEN
-		RAISE_APPLICATION_ERROR(-20000, 'Charger is already reserved for another vehicle');
+		RAISE_APPLICATION_ERROR(-20005, 'Charger is already reserved for another vehicle');
 	
 	END IF;
 
@@ -111,7 +110,7 @@ DECLARE
 BEGIN
 	SELECT COUNT(*) INTO overlap_count FROM Reservation r1, Reservation r2 WHERE r1.ReservationID <> r2.ReservationID AND r1.chargerID = r2.chargerID AND r1.StartTime < r2.endTime AND r2.StartTime < r1.EndTime;
 
-IF overlap_count > 0 THEN RAISE_APPLICATION_ERROR(-20000, 'Reservations cannot overlap for the same charger');
+IF overlap_count > 0 THEN RAISE_APPLICATION_ERROR(-20006, 'Reservations cannot overlap for the same charger');
 END IF;
 END;
 /
@@ -128,7 +127,7 @@ BEGIN
 	FROM Reservation join Vehicle ON Reservation.VehicleID = Vehicle.VehicleID join Charger ON Reservation.ChargerID = Charger.ChargerID Where Vehicle.ConnectorType <> Charger.ConnectorType;
 
 If connector_mismatch > 0 THEN 
-	RAISE_APPLICATION_ERROR(-20000, 'Connector types between charger and vehicle must match');
+	RAISE_APPLICATION_ERROR(-20007, 'Connector types between charger and vehicle must match');
 END IF;
 END;
 /
@@ -144,7 +143,7 @@ BEGIN
 	SELECT COUNT(*) INTO underMaintenance FROM MaintenanceTicket
 	WHERE ChargerID = :NEW.ChargerID AND ResolutionTime IS NULL;
 	
-IF underMaintenance > 0 THEN RAISE_APPLICATION_ERROR(-20000, 'Charger is under maintenance');
+IF underMaintenance > 0 THEN RAISE_APPLICATION_ERROR(-20008, 'Charger is under maintenance');
 END IF;
 END;
 /
@@ -163,7 +162,7 @@ BEGIN
 	AND EndTime IS NULL;
 
 	IF activeSessions > 0 THEN
-		RAISE_APPLICATION_ERROR(-20000, 'Cannot create maintenance ticket while charger is in use');
+		RAISE_APPLICATION_ERROR(-20009, 'Cannot create maintenance ticket while charger is in use');
 END IF;
 END;
 /
@@ -175,7 +174,7 @@ BEFORE DELETE ON Reservation
 FOR EACH ROW
 BEGIN
 		IF :OLD.StartTime <= SYSDATE THEN
-			RAISE_APPLICATION_ERROR(-20000, 'Cannot delete a past or currrent reservation');
+			RAISE_APPLICATION_ERROR(-20010, 'Cannot delete a past or currrent reservation');
 		END IF;
 END;
 /

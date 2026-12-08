@@ -46,7 +46,7 @@ DriverID INT,
 Name varchar2(100) NOT NULL,
 Email varchar2(100) NOT NULL UNIQUE,
 PhoneNumber varchar2(100) NOT NULL,
-RegistrationDate DATE NOT NULL,
+RegistrationDate DATE DEFAULT SYSDATE NOT NULL,
 PlanID INT NOT NULL, PRIMARY KEY(DriverID),
 FOREIGN KEY (PlanID) REFERENCES Plan(PlanID)
 );
@@ -91,7 +91,7 @@ FOREIGN KEY(StationID) REFERENCES Station(StationID)
 create table MaintenanceTicket(
 TicketID INT, 
 TechnicianID INT NOT NULL, 
-OpenTime DATE NOT NULL, 
+OpenTime DATE DEFAULT SYSDATE NOT NULL, 
 ChargerID INT NOT NULL, 
 ResolutionTime DATE, 
 RepairNotes varchar2(255), 
@@ -121,7 +121,7 @@ ChargingSessionID INT,
 ChargerID INT NOT NULL, 
 VehicleID INT NOT NULL,
 ReservationID INT UNIQUE, 
-StartTime DATE NOT NULL, 
+StartTime DATE DEFAULT SYSDATE NOT NULL, 
 EndTime DATE, 
 EnergyDelivered DOUBLE PRECISION, 
 RecordedRate DOUBLE PRECISION NOT NULL, 
@@ -138,13 +138,56 @@ CONSTRAINT charger_start_time_unique UNIQUE(ChargerID, StartTime)
 create table Billing (
 BillingID INT,
 Amount DOUBLE PRECISION NOT NULL,
-IssueDate DATE NOT NULL,
+IssueDate DATE DEFAULT SYSDATE NOT NULL,
 PaymentDate DATE,
 ChargingSessionID INT NOT NULL,
 PRIMARY KEY(BillingID),
 FOREIGN KEY (ChargingSessionID) REFERENCES ChargingSession(ChargingSessionID), 
 CONSTRAINT billing_session_unique UNIQUE(ChargingSessionID)
 );
+
+
+
+INSERT INTO Plan VALUES (plan_seq.NEXTVAL, 'Pay-As-You-Go', 0, 0.50, 0.65, 0.00);
+INSERT INTO Plan VALUES (plan_seq.NEXTVAL, 'Monthly Member', 30, 0.40, 0.50, 9.99);
+INSERT INTO Plan VALUES (plan_seq.NEXTVAL, 'Fleet', 60, 0.30, 0.40, 29.99);
+
+INSERT INTO Station VALUES (station_seq.NEXTVAL, 'Coopers Station', '839 N Arroyo Lane', 'Houston');
+INSERT INTO Station VALUES (station_seq.NEXTVAL, 'Southwest Station', '923 S Hudson Dr', 'Austin');
+INSERT INTO Station VALUES (station_seq.NEXTVAL, 'East Valley Station', '783 E Revington St', 'Dallas');
+
+INSERT INTO Technician VALUES (technician_seq.NEXTVAL, 'Richard Collins', 'Houston', '748-293-9283');
+INSERT INTO Technician VALUES (technician_seq.NEXTVAL, 'Christopher Reed', 'Austin', '938-283-9482');
+INSERT INTO Technician VALUES (technician_seq.NEXTVAL, 'Martin Grey', 'Dallas', '372-948-2738');
+
+
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772','HYC400', 'DC Fast', 150, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772','HYC200', 'Level 2', 11.5, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS','HYC300', 'DC Fast', 50, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS','HYC100', 'Level 2', 7.2, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS','HYC400', 'DC Fast', 150, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS', 'HYC200', 'Level 2', 11.5, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO','HYC300', 'DC Fast', 50, DATE '2024-08-05', 1);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO','HYC100', 'Level 2', 7.2, DATE '2024-08-05', 1);
+
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772', 'HYC400', 'DC Fast', 150, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772', 'HYC200', 'Level 2', 11.5, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS', 'HYC300', 'DC Fast', 50, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS', 'HYC100', 'Level 2', 7.2, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS', 'HYC400', 'DC Fast', 150, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS', 'HYC200', 'Level 2', 11.5, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO', 'HYC300', 'DC Fast', 50, DATE '2024-08-05', 2);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO', 'HYC100', 'Level 2', 7.2, DATE '2024-08-05', 2);
+
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772', 'HYC400', 'DC Fast', 150, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'J1772', 'HYC200', 'Level 2', 11.5, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS', 'HYC300', 'DC Fast', 50, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CCS', 'HYC100', 'Level 2', 7.2, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS', 'HYC400', 'DC Fast', 150, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'NACS',  'HYC200', 'Level 2', 11.5, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO', 'HYC300', 'DC Fast', 50, DATE '2024-08-05', 3);
+INSERT INTO Charger VALUES (charger_seq.NEXTVAL, 'CHAdeMO', 'HYC100', 'Level 2', 7.2, DATE '2024-08-05', 3);
+
 
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON Plan TO PUBLIC;
