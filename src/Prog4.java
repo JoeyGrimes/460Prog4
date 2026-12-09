@@ -1,11 +1,12 @@
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.InputMismatchException;
 import java.util.Scanner;
-
+import java.util.Set;
 
 public class Prog4 {
-
 
 	public enum UserOption {
         REGISTER_DRIVER(1, "Register a driver"),
@@ -55,9 +56,9 @@ public class Prog4 {
 	public static void main(String[] args) {
 		Scanner userInputScanner = new Scanner(System.in);
 		
-		final String oracleURL = "jdbc:oracle:thin:@aloe.cs.arizona.edu:1521:oracle";
-//		final String oracleURL =
-//			    "jdbc:oracle:thin:@127.0.0.1:1522:oracle";
+		//final String oracleURL = "jdbc:oracle:thin:@aloe.cs.arizona.edu:1521:oracle";
+		final String oracleURL =
+			    "jdbc:oracle:thin:@127.0.0.1:1522:oracle";
 		
 
 		String username = "jgrimes7";
@@ -146,7 +147,6 @@ public class Prog4 {
 		System.out.println("Please enter in the option you wish to select: ");
 
 		int selectedOptionNumber = getUserInt(userInputScanner);
-		userInputScanner.nextLine();
 		
 		UserOption selectedOption = UserOption.getOptionFromNumber(selectedOptionNumber);
 
@@ -154,11 +154,37 @@ public class Prog4 {
 	}
 
 	private static int getUserInt(Scanner userInputScanner) {
-		return userInputScanner.nextInt();
+	    while (true) {
+	        try {
+	            int value = userInputScanner.nextInt();
+	            userInputScanner.nextLine();
+	            return value;
+	        } catch (InputMismatchException e) {
+	            userInputScanner.nextLine();
+	            System.out.println("Enter a valid integer");
+	        }
+	    }
+	}
+	
+	private static double getUserDouble(Scanner userInputScanner) {
+	    while (true) {
+	        try {
+	            double value = userInputScanner.nextDouble();
+	            if (value < 0) {
+	            	System.out.println("Enter non negative value");
+	            	continue;
+	            }
+	            userInputScanner.nextLine();
+	            return value;
+	        } catch (InputMismatchException e) {
+	            userInputScanner.nextLine();
+	            System.out.println("Enter a valid double");
+	        }
+	    }
 	}
 
 	private static String getUserString(Scanner userInputScanner) {
-		return "Placeholder";
+		return userInputScanner.nextLine();
 	}
 
 	private static LocalDateTime getUserDateTime(Scanner userInputScanner) {
@@ -168,19 +194,18 @@ public class Prog4 {
 	private static void handleRegisterDriver(Connection dbconn, Scanner userInputScanner) {
 		//prompt user for name, email, phone number
 		System.out.println("Enter name:");
-		String name = userInputScanner.nextLine();
+		String name = getUserString(userInputScanner);
 		System.out.println("Enter Email:");
-		String email = userInputScanner.nextLine();
+		String email = getUserString(userInputScanner);
 		System.out.println("Enter phone number(XXX-XXX-XXXX)");
-		String phoneNumber = userInputScanner.nextLine();
+		String phoneNumber = getUserString(userInputScanner);
 		System.out.println("Please select a pricing plan:");
 		int planID = 0;
 		while(true) {
 			System.out.println("1. Pay-As-You-Go");
 			System.out.println("2. Monthly Member");
 			System.out.println("3. Fleet");
-			planID = userInputScanner.nextInt();
-			userInputScanner.nextLine();
+			planID = getUserInt(userInputScanner);
 			if (planID == 1 || planID == 2 || planID == 3) {
 				break;
 			}
@@ -202,21 +227,19 @@ public class Prog4 {
 	private static void handleRegisterVehicle(Connection dbconn, Scanner userInputScanner) {
 		//make model year license plate battery capacity conector type driver name
 		System.out.println("Enter make:");
-		String make = userInputScanner.nextLine();
+		String make = getUserString(userInputScanner);
 		System.out.println("Enter Model:");
-		String model = userInputScanner.nextLine();
+		String model = getUserString(userInputScanner);
 		System.out.println("Enter Year");
-		int year = userInputScanner.nextInt();
-		userInputScanner.nextLine();
+		int year = getUserInt(userInputScanner);
 		System.out.println("Enter license plate");
-		String licensePlate = userInputScanner.nextLine();
+		String licensePlate = getUserString(userInputScanner);
 		System.out.println("Enter battery capacity");
-		int batteryCapacity = userInputScanner.nextInt();
-		userInputScanner.nextLine();
+		int batteryCapacity = getUserInt(userInputScanner);
 		String connectorType;
 		while(true) {
 			System.out.println("Enter Connector Type: J1772, CCS, NACS, CHAdeMO");
-			connectorType = userInputScanner.nextLine();
+			connectorType = getUserString(userInputScanner);
 			String input = connectorType.toUpperCase();
 			if (input.equals("J1772") || input.equals("CCS") || input.equals("NACS") || input.equals("CHADEMO")){
 				connectorType = input;
@@ -225,7 +248,7 @@ public class Prog4 {
 			System.out.println("Please enter a valid connector type");
 		}
 		System.out.println("Please enter the driver email you want to tie the vehicle to");
-		String email = userInputScanner.nextLine();
+		String email = getUserString(userInputScanner);
 		ResultSet rs = null;
 		try {
 			int driverID = findDriverByEmail(dbconn, email);
@@ -250,14 +273,14 @@ public class Prog4 {
 	private static void handleCreateReservation(Connection dbconn, Scanner userInputScanner) {
 		System.out.println("----New Reservation----");
 		System.out.println("Enter email");
-		String email = userInputScanner.nextLine();
+		String email = getUserString(userInputScanner);
 		int driverID = findDriverByEmail(dbconn, email);
 		if (driverID == 0) {
 			System.out.println("No driver found with that email");
 			return;
 		}
 		System.out.println("Enter license plate");
-		String licensePlate = userInputScanner.nextLine();
+		String licensePlate = getUserString(userInputScanner);
 		int vehicleID = findVehicleFromPlateAndDriver(dbconn, licensePlate,driverID);
 		if(vehicleID == 0) {
 			System.out.println("No vehicle found under that license plate");
@@ -267,10 +290,11 @@ public class Prog4 {
 		String connectorType = findConnectorTypeFromVehicleID(dbconn, vehicleID);
 	
 		System.out.println("Enter city to to make reservation");
-		String city = userInputScanner.nextLine();
+		String city = getUserString(userInputScanner);
 		
 		String query = "SELECT Charger.chargerID, Name, StreetAddress, City, ChargingLevel, MaxPowerOutput, ModelName from station join charger on station.stationid = charger.stationid "
 				+ "where UPPER(station.city) = UPPER('" + city + "') AND charger.ConnectorType = UPPER('" + connectorType + "')" ;
+		Set<Integer> foundChargerIDs = new HashSet<>();
 		try {
 			Statement stmt = dbconn.createStatement();
 			ResultSet rs = stmt.executeQuery(query);
@@ -283,6 +307,7 @@ public class Prog4 {
 					System.out.printf(headerFormat, "ID", "Station", "Address", "City", "Level", "kW", "Model");
 				}
 				found = true;
+				foundChargerIDs.add(rs.getInt(1));
 				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getDouble(6), rs.getString(7));
 			}
 			if (!found) {
@@ -291,17 +316,25 @@ public class Prog4 {
 		} catch (SQLException e) {
 			handleDBErrors(e);
 		}
-		
 		System.out.println("Enter charger ID you wish to create a reservation for");
-		int chargerID = userInputScanner.nextInt();
-		userInputScanner.nextLine();
-		
+		int chargerID = 0;
+		while(true) {
+			chargerID = getUserInt(userInputScanner);
+			if (foundChargerIDs.contains(chargerID)) {
+				break;
+			}
+			System.out.println("ChargerID not valid within target city. Please enter valid chargerID");
+		}
+
 		System.out.println("Enter date (yyyy-MM-dd)");
-		String date = userInputScanner.nextLine().trim();
+		String date = getUserString(userInputScanner);
 		System.out.println("Enter start time (HH:mm)");
-		String start = userInputScanner.nextLine().trim();
-		query = "INSERT INTO Reservation (ReservationID, ChargerID, VehicleID, StartTime) VALUES (reservation_seq.NEXTVAL, "
-				+ "" + chargerID + ", " + vehicleID + ", TO_DATE('" + date + " " + start + "', 'YYYY-MM-DD HH24:MI'))";
+		String start = getUserString(userInputScanner);
+		System.out.println("Enter end time (HH:mm)");
+		String end = getUserString(userInputScanner);
+		query = "INSERT INTO Reservation (ReservationID, ChargerID, VehicleID, StartTime, EndTime) VALUES (reservation_seq.NEXTVAL, "+ chargerID + ", " + vehicleID
+			+ ", TO_DATE('" + date + " " + start + "', 'YYYY-MM-DD HH24:MI'), "
+			+ "TO_DATE('" + date + " " + end + "', 'YYYY-MM-DD HH24:MI'))";
 		try {
 			Statement stmt = dbconn.createStatement();
 			stmt.execute(query);
@@ -314,31 +347,480 @@ public class Prog4 {
 	}
 
 	private static void handleDeleteReservation(Connection dbconn, Scanner userInputScanner) {
+		System.out.println("Enter email");
+		String email = getUserString(userInputScanner);
+		int driverID = findDriverByEmail(dbconn, email);
+		if (driverID == 0) {
+			System.out.println("No driver found within that email");
+		}
+		String query = "SELECT Reservation.ReservationID, Driver.Name, Vehicle.Make, Vehicle.Model, Vehicle.Year, Charger.ModelName, "
+				+ "TO_CHAR(Reservation.StartTime, 'YYYY-MM-DD HH24:MI'), Station.Name, Station.StreetAddress, Station.City "
+				+ "FROM Reservation JOIN Vehicle ON Reservation.VehicleID = Vehicle.VehicleID JOIN Driver ON "
+				+ "Vehicle.DriverID = Driver.DriverID JOIN Charger ON Reservation.ChargerID = Charger.ChargerID JOIN Station ON "
+				+ "Charger.StationID = Station.StationID WHERE Driver.DriverID = " + driverID;
 		
+		String headerFormat = "%-6s %-15s %-10s %-10s %-6s %-16s %-17s %-18s %-22s %-12s%n";
+		String format = "%-6d %-15s %-10s %-10s %-6d %-16s %-17s %-18s %-22s %-12s%n";
+		Set<Integer> foundReservationIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			boolean found = false;
+			while(rs.next()) {
+				if(!found) {
+					found = true;
+					System.out.printf(headerFormat, "ID", "Driver", "Make", "Model", "Year", "Charger Model", "Start Time", "Station", "Street Address", "City");
+				}
+				foundReservationIDs.add(rs.getInt(1));
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7), rs.getString(8),
+			    rs.getString(9), rs.getString(10));
+			}
+			
+			if (!found) {
+				System.out.println("No reservations found for that driver");
+				return;
+			}
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
+		System.out.println("Enter reservationID you would like to remove");
+		int reservationID = 0;
+		while(true) {
+			reservationID = getUserInt(userInputScanner);
+			if (foundReservationIDs.contains(reservationID)) {
+				break;
+			}
+			System.out.println("Enter valid reservation ID");
+		}
+		
+		query = "DELETE FROM Reservation WHERE ReservationID = " + reservationID;
+		try {
+			Statement stmt = dbconn.createStatement();
+			stmt.execute(query);
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
+		System.out.println("Reservation successfully deleted");
 	}
 
+	
 	private static void handleStartChargingSession(Connection dbconn, Scanner userInputScanner) {
+	    System.out.println("Enter email");
+	    String email = getUserString(userInputScanner);
+	    int driverID = findDriverByEmail(dbconn, email);
+	    if (driverID == 0) {
+	        System.out.println("No driver found with that email");
+	        return;
+	    }
+
+	    System.out.println("Enter license plate");
+	    String licensePlate = getUserString(userInputScanner);
+	    int vehicleID = findVehicleFromPlateAndDriver(dbconn, licensePlate, driverID);
+	    if (vehicleID == 0) {
+	        System.out.println("No vehicle found under that license plate");
+	        return;
+	    }
+
+	    int chargerID = 0;
+	    Integer chosenResID = null;
+	    
+	    System.out.println("Is current session a reservation? (y/n)");
+	    String choice = null;
+	    while(true) {
+	    	choice = getUserString(userInputScanner).toLowerCase();
+	    	if (choice.equals("y") || choice.equals("n")) {
+	    		break;
+	    	}
+	    	System.out.println("Please enter valid option (y/n)");
+	    }
+	    
+	    //previous reservation
+	    if (choice.equals("y")) {
+	    	//i have the vehicleID
+	    	String query = "SELECT Reservation.ReservationID, Charger.ChargerID, Charger.ModelName, " + "TO_CHAR(Reservation.StartTime, 'YYYY-MM-DD HH24:MI'), "
+	    	        + "TO_CHAR(Reservation.EndTime, 'HH24:MI') " + "FROM Reservation JOIN Charger ON Reservation.ChargerID = Charger.ChargerID "
+	    	        + "WHERE Reservation.VehicleID = " + vehicleID + " AND Reservation.StartTime <= SYSDATE "
+	    	        + "AND Reservation.EndTime > SYSDATE " + "ORDER BY Reservation.StartTime";
+	    	//resid, chargid, modelname, starttime, endtime
+	    	Set<Integer> foundReservationIDs = new HashSet<>();
+	    	boolean found = false;
+	    	 try {
+	    	        Statement stmt = dbconn.createStatement();
+	    	        ResultSet rs = stmt.executeQuery(query);
+	    	        while (rs.next()) {
+	    	            if (!found) {
+	    	                System.out.printf("%-6s %-8s %-8s %-17s %-5s%n", "ID", "Charger", "Model", "Start", "End");
+	    	                found = true;
+	    	            }
+	    	            foundReservationIDs.add(rs.getInt(1));
+	    	            System.out.printf("%-6d %-8d %-8s %-17s %-5s%n", rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getString(5));
+	    	        }
+	    	        stmt.close();
+	    	    } catch (SQLException e) {
+	    	        handleDBErrors(e);
+	    	        return;
+	    	    }
+	    	    if (!found) {
+	    	        System.out.println("No reservations are active for that vehicle right now");
+	    	        return;
+	    	    }
+	    	    System.out.println("Enter the reservation ID you would like to use");
+	    	    while(true) {
+	    	    	chosenResID = getUserInt(userInputScanner);
+	    	    	if (foundReservationIDs.contains(chosenResID)) {
+	    	    		break;
+	    	    	}
+	    	    }
+	    	    String chargerQuery = "SELECT ChargerID FROM Reservation WHERE ReservationID = " + chosenResID;
+	    	    try {
+	    	        Statement stmt = dbconn.createStatement();
+	    	        ResultSet rs = stmt.executeQuery(chargerQuery);
+	    	        if (rs.next()) {
+	    	            chargerID = rs.getInt(1);
+	    	        }
+	    	        stmt.close();
+	    	    } catch (SQLException e) {
+	    	        handleDBErrors(e);
+	    	        return;
+	    	    }
+	    	    
+	    //walkup
+	    }
+	    else {
+	    	chargerID = chargerWalkUp(dbconn, userInputScanner, vehicleID);
+	    	if (chargerID < 0) {
+	    		return;
+	    	}
+	    }
+	    double rate = getDriverRateAtCharger(dbconn, driverID, chargerID);
+	    if (rate < 0) {
+	    	System.out.println("Couldn't get valid rate");
+	    	return;
+	    }
+	    
+	    String query = "INSERT INTO ChargingSession (ChargingSessionID, ChargerID, VehicleID, ReservationID, StartTime, EndTime, EnergyDelivered, RecordedRate) "
+	            + "VALUES (session_seq.NEXTVAL, " + chargerID + ", " + vehicleID + ", " + chosenResID + ", SYSDATE, NULL, NULL, " + rate + ")";
+	    try {
+	    	Statement stmt = dbconn.createStatement();
+	    	stmt.execute(query);
+	    	System.out.println("Session started");
+	    } catch(SQLException e) {
+	    	handleDBErrors(e);
+	    }
 		
 	}
 
+	//can only be one active charging session at a time PER vehicle, therefore entering license plate for vehicle yields exactly one(trigger enforced) result
 	private static void handleEndChargingSession(Connection dbconn, Scanner userInputScanner) {
+		System.out.println("Enter license plate");
+		String licensePlate = getUserString(userInputScanner);
+
+		int sessionID = 0;
+		double rate = 0;
+		String query = "SELECT ChargingSession.ChargingSessionID, ChargingSession.RecordedRate "
+		        + "FROM ChargingSession JOIN Vehicle ON ChargingSession.VehicleID = Vehicle.VehicleID "
+		        + "WHERE UPPER(Vehicle.LicensePlate) = UPPER('" + licensePlate + "') "
+		        + "AND ChargingSession.EndTime IS NULL";
+		try {
+		    Statement stmt = dbconn.createStatement();
+		    ResultSet rs = stmt.executeQuery(query);
+		    if (rs.next()) {
+		        sessionID = rs.getInt(1);
+		        rate = rs.getDouble(2);
+		    }
+		    stmt.close();
+		} catch (SQLException e) {
+		    handleDBErrors(e);
+		    return;
+		}
+		if (sessionID == 0) {
+		    System.out.println("No active charging session for that license plate");
+		    return;
+		}
+		
+		System.out.println("Enter energy delivered(in kWh)");
+		double energyDelievered = getUserDouble(userInputScanner);
+		
+		double amount = Math.round(energyDelievered * rate * 100) / 100.0;
+
+		query = "UPDATE ChargingSession SET EndTime = SYSDATE, EnergyDelivered = " + energyDelievered
+				+ " WHERE ChargingSessionID = " + sessionID;
+		String insertQuery = "INSERT INTO Billing (BillingID, Amount, IssueDate, PaymentDate, ChargingSessionID) "
+				+ "VALUES (billing_seq.NEXTVAL, " + amount + ", SYSDATE, NULL, " + sessionID + ")";
+		
+		try {
+		    Statement stmt = dbconn.createStatement();
+		    stmt.execute(query);
+		    stmt.execute(insertQuery);
+		    stmt.close();
+		    System.out.println("Session ended. Charge of $" + amount + " created");
+		} catch (SQLException e) {
+		    handleDBErrors(e);
+		}
 		
 	}
 
 	private static void handleRecordPayment(Connection dbconn, Scanner userInputScanner) {
+		//driver to vehicle to cs to billing
+		System.out.println("Please enter email");
+		String email = getUserString(userInputScanner);
+		int driverID = findDriverByEmail(dbconn, email);
+		if (driverID == 0) {
+			System.out.println("No driver found associated with that email");
+			return;
+		}
+		String headerFormat = "%-10s %-12s %-17s %-17s %10s%n";
+		String format  = "%-10d %-12s %-17s %-17s %10.2f%n";
+		String query = "SELECT Billing.BillingID, Vehicle.Model, TO_CHAR(ChargingSession.StartTime, 'YYYY-MM-DD HH24:MI'), "
+		        + "TO_CHAR(ChargingSession.EndTime, 'YYYY-MM-DD HH24:MI'), Billing.Amount FROM Billing JOIN ChargingSession ON Billing.ChargingSessionID = ChargingSession.ChargingSessionID "
+		        + "JOIN Vehicle ON ChargingSession.VehicleID = Vehicle.VehicleID WHERE Vehicle.DriverID = " + driverID
+		        + " AND Billing.PaymentDate IS NULL ORDER BY ChargingSession.StartTime";
+		Set<Integer> foundBillingIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			boolean found = false;
+			ResultSet rs = stmt.executeQuery(query);
+			while(rs.next()) {
+				if(!found) {
+					found = true;
+					 System.out.printf(headerFormat, "BillingID", "Model", "Start Time", "End Time", "Amount");
+				}
+				foundBillingIDs.add(rs.getInt(1));
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getDouble(5));
+			}
+			stmt.close();
+			if (!found) {
+				System.out.println("No unpaid charges found for driver");
+				return;
+			}
+		} catch(SQLException e) {
+			handleDBErrors(e);
+			return;
+		}
+		int selectedBillingID = 0;
+		System.out.println("Please enter ID of payment you would like to fulfill");
+		while(true) {
+			selectedBillingID = getUserInt(userInputScanner);
+			if (foundBillingIDs.contains(selectedBillingID)) {
+				break;
+			}
+			System.out.println("Please enter valid payment ID");
+		}
 		
+		
+		query = "UPDATE Billing SET PaymentDate = SYSDATE WHERE BillingID = " + selectedBillingID;
+		try {
+			Statement stmt = dbconn.createStatement();
+			stmt.execute(query);
+			stmt.close();
+			System.out.println("Payment successfully received");
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
+			
 	}
 
 	private static void handleUpdateChargingRates(Connection dbconn, Scanner userInputScanner) {
+		//use choice as primary key in plans table
+		System.out.println("Update pricing plan");
+		System.out.println("1. Pay-As-You-Go");
+		System.out.println("2. Monthly");
+		System.out.println("3. Fleet");
+		int choice;
+		while(true) {
+			choice = getUserInt(userInputScanner);
+			if (choice > 0 && choice < 4) {
+				break;
+			}
+			System.out.println("Enter valid option");
+		}
+		System.out.println("Update price");
+		System.out.println("1. Level 2");
+		System.out.println("2. DC Fast");
+		int typeChoice = 1;
+		while(true) {
+			typeChoice = getUserInt(userInputScanner);
+			if (typeChoice > 0 && typeChoice < 3) {
+				break;
+			}
+			System.out.println("Enter valid option");
+		}
+		String target = "ppKwLevel2";
+		if (typeChoice == 2) {
+			target = "ppKwDCFast";
+		}
 		
+		System.out.println("Enter adjusted rate for " + target);
+		double updatedCost = getUserDouble(userInputScanner);
+		
+		String query = "UPDATE PLAN SET " + target + " = " + updatedCost + " WHERE PlanID = " + choice;
+		try {
+			Statement stmt = dbconn.createStatement();
+			stmt.execute(query);
+			System.out.println(target + " rate updated");
+			stmt.close();
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
 	}
 
 	private static void handleOpenTicket(Connection dbconn, Scanner userInputScanner) {
+		System.out.println("Enter the city of the charger that needs repair");
+		String city = getUserString(userInputScanner);
+		String query = "SELECT Charger.ChargerID, Station.Name, Station.StreetAddress, Charger.ModelName, Charger.ChargingLevel "
+				+ "FROM Charger JOIN Station ON Charger.StationID = Station.StationID WHERE UPPER(Station.City) = UPPER('" + city + "') "
+				+ "ORDER BY Station.Name, Charger.ChargerID";
+		Set<Integer> foundChargerIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			while (rs.next()) {
+				if (foundChargerIDs.isEmpty()) {
+					System.out.printf("%-4s %-20s %-20s %-8s %-8s%n", "ID", "Station", "Address", "Model", "Level");
+				}
+				foundChargerIDs.add(rs.getInt(1));
+				System.out.printf("%-4d %-20s %-20s %-8s %-8s%n", rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5));
+			}
+			stmt.close();
+		} catch (SQLException e) {
+			handleDBErrors(e);
+			return;
+		}
+		if (foundChargerIDs.isEmpty()) {
+			System.out.println("No chargers found in that city");
+			return;
+		}
+		System.out.println("Enter the ID of the charger that needs repair");
+		int chargerID;
+		while (true) {
+			 chargerID = getUserInt(userInputScanner);
+			if (foundChargerIDs.contains(chargerID)) {
+				break;
+			}
+			System.out.println("Enter a valid charger ID from the list");
+		}
 		
+		System.out.println("Enter issue with charger");
+		String issue = getUserString(userInputScanner);
+		
+		
+		System.out.println("Available technicians from " + city);
+		query = "SELECT TechnicianID, Name, City, PhoneNumber FROM Technician WHERE UPPER(City) = UPPER('" + city + "')";
+		Set<Integer> foundTechnicianIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			String headerFormat = "%-14s %-20s %-12s %-14s%n";
+			String format = "%-14d %-20s %-12s %-14s%n";
+			boolean found = false;
+			while(rs.next()) {
+				if (!found) {
+					System.out.printf(headerFormat, "TechnicianID", "Name", "City", "PhoneNumber");
+					found = true;
+				}
+				foundTechnicianIDs.add(rs.getInt(1));
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4));
+			}
+			stmt.close();
+		} catch(SQLException e) {
+			handleDBErrors(e);
+			return;
+		}
+		System.out.println("Please enter the ID of the technician you wish to add to the ticket");
+		int choice = 0;
+		while(true) {
+			choice = getUserInt(userInputScanner);
+			if (foundTechnicianIDs.contains(choice)) {
+				break;
+			}
+			System.out.println("Please enter valid technician ID");
+		}
+		
+		query = "INSERT INTO MaintenanceTicket (TicketID, TechnicianID, ChargerID, OpenTime, ResolutionTime, RepairNotes, IssueCategory) "
+				+ "VALUES (ticket_seq.NEXTVAL, " + choice + ", " + chargerID + ", SYSDATE, NULL, NULL, '" + issue + "')";
+		try {
+			Statement stmt = dbconn.createStatement();
+			stmt.execute(query);
+			System.out.println("Maintenance Ticket successfully created");
+			stmt.close();
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
 	}
 
 	private static void handleCloseTicket(Connection dbconn, Scanner userInputScanner) {
-		
+		String query = "SELECT MaintenanceTicket.TicketID, Station.Name, Charger.ChargerID, Charger.ModelName, "
+				+ "MaintenanceTicket.IssueCategory, Technician.Name, TO_CHAR(MaintenanceTicket.OpenTime, 'YYYY-MM-DD HH24:MI') "
+				+ "FROM MaintenanceTicket join Charger on MaintenanceTicket.ChargerID = Charger.ChargerID "
+				+ "JOIN Station ON Charger.StationID = Station.StationID "
+				+ "JOIN Technician ON MaintenanceTicket.TechnicianID = Technician.TechnicianID "
+				+ "WHERE MaintenanceTicket.ResolutionTime IS NULL "
+				+ "ORDER BY MaintenanceTicket.OpenTime";
+		String format = "%-8s %-20s %-8s %-8s %-18s %-18s %-17s%n";
+		Set<Integer> foundTicketIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			boolean found = false;
+			while (rs.next()) {
+				if (!found) {
+					found = true;
+					System.out.printf(format, "Ticket", "Station", "Charger", "Model", "Issue", "Technician", "Opened");
+				}
+				foundTicketIDs.add(rs.getInt(1));
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getString(4),
+						rs.getString(5), rs.getString(6), rs.getString(7));
+			}
+			stmt.close();
+			if (!found) {
+				System.out.println("No unresolved maintenance tickets");
+				return;
+			}
+		} catch (SQLException e) {
+			handleDBErrors(e);
+			return;
+		}
+		System.out.println("Enter the ID of the ticket you want to resolve");
+		int ticketID;
+		while (true) {
+			ticketID = getUserInt(userInputScanner);
+			if (foundTicketIDs.contains(ticketID)) {
+				break;
+			}
+			System.out.println("Enter a valid ticket ID from the list");
+		}
+		System.out.println("1. Specify resolution time");
+		System.out.println("2. Mark resolved now");
+		int choice = 1;
+		while(true) {
+			choice = getUserInt(userInputScanner);
+			if (choice > 0 && choice < 3) {
+				break;
+			}
+			System.out.println("Enter valid option");
+		}
+		String dateResolved = null;
+		if (choice == 1) {
+			System.out.println("Enter resolution date and time (yyyy-MM-dd HH:mm)");
+			 dateResolved = "TO_DATE('" + getUserString(userInputScanner) + "', 'YYYY-MM-DD HH24:MI')";
+		} 
+		else {
+			dateResolved = "SYSDATE";
+		}
+	
+		System.out.println("Enter repair notes");
+		String notes = getUserString(userInputScanner).trim();
+
+		query = "UPDATE MaintenanceTicket SET ResolutionTime = " + dateResolved
+				+ ", RepairNotes = '" + notes + "' WHERE TicketID = " + ticketID;
+		try {
+			Statement stmt = dbconn.createStatement();
+			stmt.executeUpdate(query);
+			stmt.close();
+			System.out.println("Ticket resolved");
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
 	}
 
 	private static void handleQuery1(Connection dbconn, Scanner userInputScanner) {
@@ -378,19 +860,18 @@ public class Prog4 {
 		return driverID;
 	}
 	
-	private static int findVehicleFromPlateAndDriver(Connection dbConn, String licensePlate, int DriverID) {
-		String lowerLicense = licensePlate.toLowerCase();
+	private static int findVehicleFromPlateAndDriver(Connection dbConn, String licensePlate, int driverID) {
 		int vehicleID = 0;
+		String query = "SELECT VehicleID FROM Vehicle WHERE UPPER(LicensePlate) = UPPER('" + licensePlate + "') AND DriverID = " + driverID;
 		try {
-			String query = "SELECT VehicleID From Vehicle WHERE LicensePlate = '" + lowerLicense + "' AND DriverID = '" + DriverID + "'"; 
 			Statement stmt = dbConn.createStatement();
 			ResultSet rs = stmt.executeQuery(query);
 			if (rs.next()) {
-				vehicleID = rs.getInt("VehicleID");
+				vehicleID = rs.getInt(1);
 			}
 			stmt.close();
-		} catch(SQLException e) {
-		System.out.println("No vehicle with that license plate registered under that driver ID");
+		} catch (SQLException e) {
+			handleDBErrors(e);
 		}
 		return vehicleID;
 	}
@@ -410,6 +891,85 @@ public class Prog4 {
 		return connectorType;
 	}
 	
+	
+	private static int chargerWalkUp(Connection dbconn, Scanner userInputScanner, int vehicleID) {
+		String connectorType = findConnectorTypeFromVehicleID(dbconn, vehicleID);
+		System.out.println("Enter the city you are in");
+		String city = userInputScanner.nextLine();
+		String query = "SELECT Charger.chargerID, Name, StreetAddress, City, ChargingLevel, MaxPowerOutput, ModelName from station join charger on station.stationid = charger.stationid "
+				+ "where UPPER(station.city) = UPPER('" + city + "') AND UPPER(charger.ConnectorType) = UPPER('" + connectorType + "')";
+		Set<Integer> foundChargerIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			String headerFormat = "%-4s %-20s %-20s %-10s %-8s %6s %-8s%n";
+			String format = "%-4d %-20s %-20s %-10s %-8s %6.1f %-8s%n";
+			while (rs.next()) {
+				if (foundChargerIDs.isEmpty()) {
+					System.out.printf(headerFormat, "ID", "Station", "Address", "City", "Level", "kW", "Model");
+				}
+				foundChargerIDs.add(rs.getInt(1));
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getDouble(6), rs.getString(7));
+			}
+			stmt.close();
+
+			if (foundChargerIDs.isEmpty()) {
+				System.out.println("No compatible chargers found in city");
+				return -1;
+			}
+
+			System.out.println("Enter ID of charger you would like to use");
+			while (true) {
+				int chosenChargerId = getUserInt(userInputScanner);
+				if (foundChargerIDs.contains(chosenChargerId)) {
+					return chosenChargerId;
+				}
+				System.out.println("Enter a valid charger ID from the selected city");
+			}
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
+		return -1;
+	}
+	
+	private static double getDriverRateAtCharger(Connection dbconn, int driverID, int chargerID) {
+		double levelTwo = 0.0;
+		double dcFast = 0.0;
+		String query = "SELECT Plan.ppKwLevel2, Plan.ppKwDCFast "
+	                + "FROM Driver JOIN Plan ON Driver.PlanID = Plan.PlanID "
+	                + "WHERE Driver.DriverID = " + driverID;
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			if (rs.next()) {
+				levelTwo = rs.getDouble(1);
+				dcFast = rs.getDouble(2);
+			}
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
+		
+		String chargingLevel = null;
+		query = "SELECT Charger.ChargingLevel from Charger WHERE Charger.ChargerID = " + chargerID;
+		try {
+			Statement chargeStmt = dbconn.createStatement();
+			ResultSet rs = chargeStmt.executeQuery(query);
+			if (rs.next()) {
+				chargingLevel = rs.getString(1);
+			} 
+		} catch(SQLException e) {
+			handleDBErrors(e);
+		}
+		if (chargingLevel == null) {
+			return -1;
+		}
+		else if (chargingLevel.equals("Level 2")) {
+			return levelTwo;
+		}else {
+			return dcFast;
+		}
+	}
+	
 //	reservation_start_future - reservations must occur after present time. code -20000
 //	reservation_hour_limit - driver has reached maximum reservation hours. code -20001
 //	prevent_session_overlap - charging sessions cannot overlap. code -20002
@@ -424,6 +984,10 @@ public class Prog4 {
 
 	private static void handleDBErrors(SQLException e) {
 	    String msg = switch (e.getErrorCode()) {
+		    case 1 -> "That time slot or reservation is already taken";
+		    case 2290 -> "End time must be after the start time, on the same day";
+		    case 2291 -> "Referenced charger, vehicle or driver does not exist";
+		    case 2292 -> "That reservation has already been used for a charging session";
 	        case 20000 -> "Reservation start time must be in the future";
 	        case 20001 -> "Driver would exceed their plan's weekly reservation hours";
 	        case 20002 -> "Charging sessions cannot overlap for the same vehicle or charger";
@@ -437,4 +1001,4 @@ public class Prog4 {
 	    };
 	    System.out.println("Operation failed: " + msg);
 	}
-}	
+}

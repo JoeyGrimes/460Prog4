@@ -119,7 +119,7 @@ CONSTRAINT res_same_day CHECK (TRUNC(StartTime) = TRUNC(EndTime))
 create table ChargingSession(
 ChargingSessionID INT, 
 ChargerID INT NOT NULL, 
-VehicleID INT NOT NULL,
+VehicleID INT NOT NULL UNIQUE,
 ReservationID INT UNIQUE, 
 StartTime DATE DEFAULT SYSDATE NOT NULL, 
 EndTime DATE, 
