@@ -63,9 +63,7 @@ public class Prog4 {
 	public static void main(String[] args) {
 		Scanner userInputScanner = new Scanner(System.in);
 
-		// switch oracleURL after done testing to run on lectura
-		// final String oracleURL = "jdbc:oracle:thin:@aloe.cs.arizona.edu:1521:oracle";
-		final String oracleURL = "jdbc:oracle:thin:@127.0.0.1:1522:oracle";
+		final String oracleURL = "jdbc:oracle:thin:@aloe.cs.arizona.edu:1521:oracle";
 		String username = "jgrimes7";
 		String password = "a9586";
 		if (args.length == 2) {
@@ -1281,8 +1279,15 @@ public class Prog4 {
 	*-------------------------------------------------------------------*/
 	private static void handleQuery4(Connection dbconn, Scanner userInputScanner) {
 		System.out.println("Enter the amounts of months without starting a charging session to consider a driver inactive");
-		int months = getUserInt(userInputScanner);
- 
+		int months;
+		while(true) {
+			months = getUserInt(userInputScanner);
+			if (months > 0) {
+				break;
+			}
+			System.out.println("Enter valid months");
+		}
+		
 		String query = "SELECT Driver.Name, Driver.Email, Plan.PlanName, TO_CHAR(MAX(ChargingSession.StartTime), 'YYYY-MM-DD') "
 				+ "FROM jgrimes7.Driver JOIN jgrimes7.Plan ON Driver.PlanID = Plan.PlanID "
 				+ "LEFT JOIN jgrimes7.Vehicle ON Driver.DriverID = Vehicle.DriverID "
