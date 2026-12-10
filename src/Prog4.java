@@ -15,7 +15,6 @@
  */
 
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.InputMismatchException;
 import java.util.Scanner;
@@ -1094,71 +1093,223 @@ public class Prog4 {
 	}
 
 	/*---------------------------------------------------------------------
-	|  Method 
+	|  Method handleQuery1
 	|
-	|  Purpose: 
-	|						
-	|  Pre-condition: 
+	|  Purpose: This method serves to show charger usage at given station over
+	|			a date range. The user will select a station and a range of dates, and each
+	|			charger's completed sessions, energy delivered, and utilization
+	|			percentage within that range will be listed.
 	|
-	|  Post-condition:
+	|  Pre-condition: Connection to database should be valid
+	|				  userInputScanner should be valid and wired to system.in
 	|
-	|  Parameters:
-	|     
-	|  Returns: 
+	|  Post-condition: Usage for every charger at the station will be printed over the given date range.
+	|
+	|  Parameters: dbconn, the active connection to the database
+	|			   userInputScanner, the scanner to receive input from user
+	|
+	|  Returns: None
 	*-------------------------------------------------------------------*/
 	private static void handleQuery1(Connection dbconn, Scanner userInputScanner) {
-
+		String query = "SELECT StationID, Name, City FROM jgrimes7.Station ORDER BY StationID";
+		Set<Integer> foundStationIDs = new HashSet<>();
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			while (rs.next()) {
+				if (foundStationIDs.isEmpty()) {
+					System.out.printf("%-4s %-25s %-12s%n", "ID", "Station", "City");
+				}
+				foundStationIDs.add(rs.getInt(1));
+				System.out.printf("%-4d %-25s %-12s%n", rs.getInt(1), rs.getString(2), rs.getString(3));
+			}
+			stmt.close();
+		} catch (SQLException e) {
+			handleDBErrors(e);
+			return;
+		}
+		if (foundStationIDs.isEmpty()) {
+			System.out.println("No stations found");
+			return;
+		}
+ 
+		System.out.println("Enter station ID");
+		int stationID;
+		while (true) {
+			stationID = getUserInt(userInputScanner);
+			if (foundStationIDs.contains(stationID)) {
+				break;
+			}
+			System.out.println("Enter a valid station ID from the list");
+		}
+		System.out.println("Enter first day of range (yyyy-MM-dd)");
+		String startDateResolved = "TO_DATE('" + getUserString(userInputScanner) + "', 'YYYY-MM-DD HH24:MI')";
+		System.out.println("Enter last day of range (yyyy-MM-dd)");
+		String endDateResolved = "TO_DATE('" + getUserString(userInputScanner) + "', 'YYYY-MM-DD HH24:MI')";
+		
+		query = "SELECT Charger.ChargerID, Charger.ModelName, Charger.ChargingLevel, COUNT(ChargingSession.ChargingSessionID), "
+				+ "SUM(ChargingSession.EnergyDelivered), "
+				+ "SUM(ChargingSession.EndTime - ChargingSession.StartTime) / (" + endDateResolved + " - " + startDateResolved
+				+ ") * 100 "
+				+ "FROM jgrimes7.Charger LEFT JOIN jgrimes7.ChargingSession ON Charger.ChargerID = ChargingSession.ChargerID "
+				+ "AND ChargingSession.StartTime >= " + startDateResolved + " AND ChargingSession.EndTime < " + endDateResolved
+				+ " WHERE Charger.StationID = " + stationID
+				+ " GROUP BY Charger.ChargerID, Charger.ModelName, Charger.ChargingLevel ORDER BY Charger.ChargerID";
+ 
+		String headerFormat = "%-8s %-8s %-8s %8s %10s %13s%n";
+		String format = "%-8d %-8s %-8s %8d %10.2f %13.2f%n";
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			System.out.printf(headerFormat, "Charger", "Model", "Level", "Sessions", "kWh", "Utilization %");
+			
+			while (rs.next()) {
+				System.out.printf(format, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4),
+						rs.getDouble(5), rs.getDouble(6));
+			}
+			stmt.close();
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
 	}
-
+ 
 	/*---------------------------------------------------------------------
-	|  Method 
+	|  Method handleQuery2
 	|
-	|  Purpose: 
-	|						
-	|  Pre-condition: 
+	|  Purpose: This method serves to list all drivers with unpaid charges, their email
+	|			the total they owe, and the date of their most recent
+	|			completed charging session.
 	|
-	|  Post-condition:
+	|  Pre-condition: Connection to database should be valid
 	|
-	|  Parameters:
-	|     
-	|  Returns: 
+	|  Post-condition: Every driver with an unpaid charge will be printed.
+	|
+	|  Parameters: dbconn, the active connection to the database
+	|			   userInputScanner, the scanner to receive input from user
+	|
+	|  Returns: None
 	*-------------------------------------------------------------------*/
 	private static void handleQuery2(Connection dbconn, Scanner userInputScanner) {
-
+		
+		String query = "SELECT Driver.Name, Driver.Email, "
+				+ "SUM(CASE WHEN Billing.PaymentDate IS NULL THEN Billing.Amount ELSE 0 END), "
+				+ "TO_CHAR(MAX(ChargingSession.EndTime), 'YYYY-MM-DD') "
+				+ "FROM jgrimes7.Driver JOIN jgrimes7.Vehicle ON Driver.DriverID = Vehicle.DriverID "
+				+ "JOIN jgrimes7.ChargingSession ON Vehicle.VehicleID = ChargingSession.VehicleID "
+				+ "LEFT JOIN jgrimes7.Billing ON ChargingSession.ChargingSessionID = Billing.ChargingSessionID "
+				+ "WHERE ChargingSession.EndTime IS NOT NULL "
+				+ "GROUP BY Driver.DriverID, Driver.Name, Driver.Email "
+				+ "HAVING COUNT(CASE WHEN Billing.PaymentDate IS NULL THEN Billing.BillingID END) > 0 "
+				+ "ORDER BY Driver.Name";
+ 
+		String headerFormat = "%-20s %-30s %10s %-12s%n";
+		String format = "%-20s %-30s %10.2f %-12s%n";
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			boolean found = false;
+			while (rs.next()) {
+				if (!found) {
+					found = true;
+					System.out.printf(headerFormat, "Name", "Email", "Owed", "Last Session");
+				}
+				System.out.printf(format, rs.getString(1), rs.getString(2), rs.getDouble(3), rs.getString(4));
+			}
+			stmt.close();
+			if (!found) {
+				System.out.println("No drivers have unpaid charges");
+			}
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
 	}
-
+ 
 	/*---------------------------------------------------------------------
-	|  Method 
+	|  Method handleQuery3
 	|
-	|  Purpose: 
-	|						
-	|  Pre-condition: 
+	|  Purpose: This method serves to list, for each charger model, the number
+	|			of tickets opened in the past twelve months and the average
+	|			resolution time in hours of those tickets that have been resolved.
 	|
-	|  Post-condition:
+	|  Pre-condition: Connection to database should be valid
 	|
-	|  Parameters:
-	|     
-	|  Returns: 
+	|  Post-condition: Every charger model will be printed, most tickets first.
+	|
+	|  Parameters: dbconn, the active connection to the database
+	|			   userInputScanner, the scanner to receive input from user
+	|
+	|  Returns: None
 	*-------------------------------------------------------------------*/
 	private static void handleQuery3(Connection dbconn, Scanner userInputScanner) {
-
+		
+		String query = "SELECT Charger.ModelName, COUNT(MaintenanceTicket.TicketID), "
+				+ "ROUND(AVG((MaintenanceTicket.ResolutionTime - MaintenanceTicket.OpenTime) * 24), 2) "
+				+ "FROM jgrimes7.Charger LEFT JOIN jgrimes7.MaintenanceTicket ON Charger.ChargerID = MaintenanceTicket.ChargerID "
+				+ "AND MaintenanceTicket.OpenTime >= ADD_MONTHS(SYSDATE, -12) AND MaintenanceTicket.OpenTime <= SYSDATE "
+				+ "GROUP BY Charger.ModelName ORDER BY COUNT(MaintenanceTicket.TicketID) DESC, Charger.ModelName";
+ 
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			System.out.printf("%-8s %8s %10s%n", "Model", "Tickets", "Average Hours To Resolve");
+			while (rs.next()) {
+				System.out.printf("%-8s %8d %10s%n", rs.getString(1), rs.getInt(2), rs.getString(3));
+			}
+			stmt.close();
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
 	}
-
+ 
 	/*---------------------------------------------------------------------
-	|  Method 
+	|  Method handleQuery4
 	|
-	|  Purpose: 
-	|						
-	|  Pre-condition: 
+	|  Purpose: This method serves to list drivers who have not started a
+	|			charging session within a number of months given by the
+	|			user
 	|
-	|  Post-condition:
+	|  Pre-condition: Connection to database should be valid
+	|				  userInputScanner should be valid and wired to system.in
 	|
-	|  Parameters:
-	|     
-	|  Returns: 
+	|  Post-condition: Every driver that has not started a session in the 
+	|				   given timeframe will be printed.
+	|
+	|  Parameters: dbconn, the active connection to the database
+	|			   userInputScanner, the scanner to receive input from user
+	|
+	|  Returns: None
 	*-------------------------------------------------------------------*/
 	private static void handleQuery4(Connection dbconn, Scanner userInputScanner) {
-
+		System.out.println("Enter the amounts of months without starting a charging session to consider a driver inactive");
+		int months = getUserInt(userInputScanner);
+ 
+		String query = "SELECT Driver.Name, Driver.Email, Plan.PlanName, TO_CHAR(MAX(ChargingSession.StartTime), 'YYYY-MM-DD') "
+				+ "FROM jgrimes7.Driver JOIN jgrimes7.Plan ON Driver.PlanID = Plan.PlanID "
+				+ "LEFT JOIN jgrimes7.Vehicle ON Driver.DriverID = Vehicle.DriverID "
+				+ "LEFT JOIN jgrimes7.ChargingSession ON Vehicle.VehicleID = ChargingSession.VehicleID "
+				+ "GROUP BY Driver.DriverID, Driver.Name, Driver.Email, Plan.PlanName "
+				+ "HAVING MAX(ChargingSession.StartTime) IS NULL OR MAX(ChargingSession.StartTime) < ADD_MONTHS(SYSDATE, -("
+				+ months + ")) ORDER BY Driver.Name";
+ 
+		String format = "%-20s %-30s %-16s %-12s%n";
+		try {
+			Statement stmt = dbconn.createStatement();
+			ResultSet rs = stmt.executeQuery(query);
+			boolean found = false;
+			while (rs.next()) {
+				if (!found) {
+					found = true;
+					System.out.printf(format, "Name", "Email", "Plan", "Last Session");
+				}
+				System.out.printf(format, rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4));
+			}
+			stmt.close();
+			if (!found) {
+				System.out.println("No inactive drivers found");
+			}
+		} catch (SQLException e) {
+			handleDBErrors(e);
+		}
 	}
 
 	/*---------------------------------------------------------------------
